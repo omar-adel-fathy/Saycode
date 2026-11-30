@@ -57,9 +57,9 @@ jobs:
         run: |
           dir="${CARGO_TARGET_DIR:-codex-rs/target}/$TARGET/release"
           mkdir -p dist
-          cp "$dir/codex.exe" dist/
+          cp "$dir/codex.exe" dist/saycode.exe
           ls -la dist
-          sha256sum dist/codex.exe | tee dist/codex.exe.sha256
+          sha256sum dist/saycode.exe | tee dist/saycode.exe.sha256
 
       - uses: actions/upload-artifact@v4
         with:
