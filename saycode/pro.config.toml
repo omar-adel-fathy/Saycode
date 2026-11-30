@@ -1,0 +1,20 @@
+# SayCode Pro mode: `saycode --profile pro`. Thinks before acting and is counted
+# at twice the Normal rate against the plan (the server reads x-saycode-mode).
+# Written to ~/.saycode/pro.config.toml by the installer.
+
+model_reasoning_effort = "high"
+
+[model_providers.saywork]
+name = "Saywork"
+base_url = "https://api.getsaywork.com/api/saycode/v1"
+wire_api = "responses"
+http_headers = { "x-saycode-mode" = "pro", "x-saycode-version" = "3.0.0" }
+request_max_retries = 4
+stream_max_retries = 5
+stream_idle_timeout_ms = 300000
+
+[model_providers.saywork.auth]
+command = "{{SAYCODE_NODE}}"
+args = ["{{SAYCODE_CLI}}", "token"]
+timeout_ms = 10000
+refresh_interval_ms = 600000

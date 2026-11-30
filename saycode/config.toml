@@ -1,0 +1,50 @@
+# SayCode default configuration, written to ~/.saycode/config.toml by the installer.
+# {{SAYCODE_NODE}} and {{SAYCODE_CLI}} are filled in at install time.
+# Every key here is a stock Codex config key (codex-rs/config/src/config_toml.rs);
+# SayCode keeps these as configuration, not code patches (PATCHES.md).
+
+model = "saycode"
+model_provider = "saywork"
+
+# Normal mode: no thinking. `saycode --profile pro` switches it on (pro.config.toml).
+model_reasoning_effort = "none"
+
+# The provider's window is far larger; compacting earlier keeps every step small and cheap.
+model_context_window = 200000
+model_auto_compact_token_limit = 120000
+
+# Search runs in the person's own Chrome through the SayCode tools, not a hosted tool.
+web_search = "disabled"
+
+# Updates come from getsaywork.com; nothing is sent to anyone else.
+check_for_update_on_startup = false
+
+[analytics]
+enabled = false
+
+[feedback]
+enabled = false
+
+[model_providers.saywork]
+name = "Saywork"
+base_url = "https://api.getsaywork.com/api/saycode/v1"
+wire_api = "responses"
+http_headers = { "x-saycode-mode" = "normal", "x-saycode-version" = "3.0.0" }
+request_max_retries = 4
+stream_max_retries = 5
+stream_idle_timeout_ms = 300000
+
+# Saywork's own tools (video and images with code, sound, voice-over, transcription,
+# preview, imported Claude Code / Codex history): saycode-cli/mcp/saycode-tools.mjs.
+[mcp_servers.saycode]
+command = "{{SAYCODE_NODE}}"
+args = ["{{SAYCODE_TOOLS}}"]
+startup_timeout_sec = 20
+tool_timeout_sec = 900
+
+# The Saywork sign-in saved by `saycode login` (OS credential store), read locally per refresh.
+[model_providers.saywork.auth]
+command = "{{SAYCODE_NODE}}"
+args = ["{{SAYCODE_CLI}}", "token"]
+timeout_ms = 10000
+refresh_interval_ms = 600000
