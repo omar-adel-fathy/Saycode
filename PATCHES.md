@@ -14,7 +14,7 @@ Upstream base: `rust-v0.172.0` (imported on branch `upstream`, commit `d7618b3`)
 
 ## Planned (not done yet)
 
-- Branding: binary `saycode`, home `~/.saycode` / `SAYCODE_HOME` (`codex-rs/utils/home-dir`), user-visible strings and TUI colours. Crate names stay `codex-*`.
+- Branding still to do: remaining user-visible "Codex" strings (onboarding, update and error text), TUI colours. Crate names stay `codex-*`.
 - Defaults are NOT patched: the installer writes `~/.saycode/config.toml` (provider `saywork` at `https://api.getsaywork.com/api/saycode/v1`, model `saycode`, modes as profiles). Config, not code, so no merge cost.
 - Removed or disabled: OpenAI / ChatGPT sign-in, telemetry, OpenAI update checks and hosts.
 
