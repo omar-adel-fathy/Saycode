@@ -1719,6 +1719,14 @@ async fn dispatch_cli(
                 println!("quit=true\n");
             }
         }
+        // SayCode patch (PATCHES.md #5): sign-in is Saywork's, held by the Node companion.
+        Some(Subcommand::Login(login_cli)) if saycode_companion().is_some() => {
+            let status = matches!(login_cli.action, Some(LoginSubcommand::Status));
+            run_saycode_companion(if status { "status" } else { "login" });
+        }
+        Some(Subcommand::Logout(_)) if saycode_companion().is_some() => {
+            println!("SayCode stays signed in to the Saywork account first used on this computer.");
+        }
         Some(Subcommand::Login(mut login_cli)) => {
             reject_remote_mode_for_subcommand(
                 root_remote.as_deref(),
@@ -5023,3 +5031,45 @@ enabled = true
 #[cfg(all(test, unix))]
 #[path = "daemon_update_tests.rs"]
 mod daemon_update_tests;
+
+/// SayCode patch (PATCHES.md #5): the Node companion (`@saywork/saycode`) that
+/// signs in to Saywork and keeps the sign-in in the OS credential store.
+/// `SAYCODE_COMPANION` names its `bin/saycode.mjs`; otherwise the installer's
+/// place under `%LOCALAPPDATA%\SayCode` (or `~/.local/share/SayCode`).
+fn saycode_companion() -> Option<std::path::PathBuf> {
+    if let Some(path) = std::env::var_os("SAYCODE_COMPANION").filter(|value| !value.is_empty()) {
+        let path = std::path::PathBuf::from(path);
+        return path.is_file().then_some(path);
+    }
+    let base = std::env::var_os("LOCALAPPDATA")
+        .map(std::path::PathBuf::from)
+        .or_else(|| {
+            std::env::var_os("HOME")
+                .map(|home| std::path::PathBuf::from(home).join(".local").join("share"))
+        })?;
+    let path = base
+        .join("SayCode")
+        .join("companion")
+        .join("node_modules")
+        .join("@saywork")
+        .join("saycode")
+        .join("bin")
+        .join("saycode.mjs");
+    path.is_file().then_some(path)
+}
+
+/// Runs a companion command with this terminal and exits with its status.
+fn run_saycode_companion(command: &str) -> ! {
+    let Some(script) = saycode_companion() else {
+        eprintln!("The SayCode companion is not installed. Reinstall SayCode from getsaywork.com.");
+        std::process::exit(1);
+    };
+    let node = std::env::var_os("SAYCODE_NODE").unwrap_or_else(|| std::ffi::OsString::from("node"));
+    match std::process::Command::new(node).arg(script).arg(command).status() {
+        Ok(status) => std::process::exit(status.code().unwrap_or(1)),
+        Err(err) => {
+            eprintln!("Could not start Node.js for the Saywork sign-in: {err}");
+            std::process::exit(1);
+        }
+    }
+}

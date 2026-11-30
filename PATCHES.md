@@ -11,6 +11,8 @@ Upstream base: `rust-v0.172.0` (imported on branch `upstream`, commit `d7618b3`)
 | 2 | CI | `.github/workflows/saycode-windows.yml` | Windows x64 build; the `codex` binary is shipped as `saycode.exe`. |
 | 3 | Home folder | `codex-rs/utils/home-dir/src/lib.rs` | `SAYCODE_HOME`, then `CODEX_HOME` (inherited by child processes), then `~/.saycode`. Never `~/.codex`, so a Codex install is never read. |
 | 4 | Branding | `codex-rs/tui/src/history_cell/session.rs`, `codex-rs/cli/src/main.rs` | "SayCode" in the session header and status card; `saycode` in help and usage. Snapshot tests that expect the old title are not updated yet. |
+| 5 | Sign-in | `codex-rs/cli/src/main.rs` | `saycode login` (and `login status`) run the Saywork sign-in in the Node companion; `saycode logout` says the account stays linked (owner rule: no logout). Guard arms in front of the upstream arms, which stay untouched and still run when no companion is installed. |
+| 6 | Distribution | `saycode/` (new folder) | Windows installer, default `config.toml` and `pro.config.toml`. New files only. |
 
 ## Planned (not done yet)
 
