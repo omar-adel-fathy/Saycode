@@ -1,0 +1,68 @@
+name: SayCode Windows build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "codex-rs/**"
+      - ".github/workflows/saycode-windows.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: saycode-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 240
+    env:
+      TARGET: x86_64-pc-windows-msvc
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare CI build paths
+        id: setup_ci
+        uses: ./.github/actions/setup-ci
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.99.1"
+          targets: x86_64-pc-windows-msvc
+
+      - name: Configure rusty_v8 artifacts
+        uses: ./.github/actions/setup-rusty-v8
+        with:
+          target: x86_64-pc-windows-msvc
+
+      - name: Configure MSVC environment
+        uses: ./.github/actions/setup-msvc-env
+        with:
+          target: x86_64-pc-windows-msvc
+
+      - name: Cargo build
+        shell: bash
+        working-directory: codex-rs
+        run: |
+          export LIBSQLITE3_FLAGS=SQLITE_DISABLE_INTRINSIC
+          export STABLE_GIT_COMMIT="$(git rev-parse HEAD)"
+          cargo build --target "$TARGET" --release --bin codex
+
+      - name: Collect binary
+        shell: bash
+        run: |
+          dir="${CARGO_TARGET_DIR:-codex-rs/target}/$TARGET/release"
+          mkdir -p dist
+          cp "$dir/codex.exe" dist/
+          ls -la dist
+          sha256sum dist/codex.exe | tee dist/codex.exe.sha256
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: saycode-windows-x64
+          path: dist/
+          retention-days: 14
