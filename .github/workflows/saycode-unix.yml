@@ -46,6 +46,13 @@ jobs:
         if: ${{ !matrix.mac }}
         run: sudo apt-get update && sudo apt-get install -y pkg-config libssl-dev libcap-dev
 
+      # Codex's rusty_v8 helper needs Python 3.11+ (tomllib); Ubuntu 22.04 ships 3.10. 22.04 is kept so the
+      # binary runs on older glibc systems.
+      - uses: actions/setup-python@v5
+        if: ${{ !matrix.mac || (github.event_name == 'workflow_dispatch' && inputs.macos) }}
+        with:
+          python-version: "3.12"
+
       - name: Set up Rust toolchain
         if: ${{ !matrix.mac || (github.event_name == 'workflow_dispatch' && inputs.macos) }}
         uses: dtolnay/rust-toolchain@master
