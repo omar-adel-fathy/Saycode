@@ -1,9 +1,15 @@
 name: SayCode macOS build
 
-# Free on a public repository. Both Macs are built on one Apple-silicon runner
-# (macos-15; macos-14 has been retired): arm64 natively, x86_64 cross-compiled.
+# Free on a public repository. One Apple-silicon runner (macos-15; macos-14 is retired)
+# builds both Macs: arm64 natively, then x86_64 cross-compiled. A second runner for the
+# Intel build was never granted ("capacity constraints"), so both are built here in turn.
 on:
   workflow_dispatch:
+    inputs:
+      release:
+        description: "Attach the builds to this GitHub release tag (for example v3.0.0-beta.3); empty = artifacts only"
+        type: string
+        default: ""
   push:
     branches: [main]
     paths:
@@ -11,7 +17,7 @@ on:
       - ".github/workflows/saycode-macos.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: saycode-macos-${{ github.ref }}
@@ -19,14 +25,15 @@ concurrency:
 
 jobs:
   build:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { target: aarch64-apple-darwin, artifact: saycode-macos-arm64 }
-          - { target: x86_64-apple-darwin, artifact: saycode-macos-x64 }
     runs-on: macos-15
-    timeout-minutes: 240
+    timeout-minutes: 360
+    env:
+      # Cargo's built-in git client kept dropping the big V8/Chromium submodules over macOS
+      # SecureTransport ("connection closed via error"); the system git fetches them fine.
+      CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+      CARGO_NET_RETRY: "10"
+      CARGO_PROFILE_RELEASE_DEBUG: "false"
+      CARGO_PROFILE_RELEASE_STRIP: symbols
     steps:
       - uses: actions/checkout@v4
 
@@ -38,47 +45,67 @@ jobs:
         uses: dtolnay/rust-toolchain@master
         with:
           toolchain: "1.99.1"
-          targets: ${{ matrix.target }}
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
 
       # Later builds reuse compiled dependencies: the first build is the slow one.
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: codex-rs
-          key: ${{ matrix.target }}
+          key: macos-both
 
-      - name: Configure rusty_v8 artifacts
+      - name: rusty_v8 for Apple silicon
         uses: ./.github/actions/setup-rusty-v8
         with:
-          target: ${{ matrix.target }}
+          target: aarch64-apple-darwin
 
-      - name: Cargo build
+      - name: Build Apple silicon
         shell: bash
         working-directory: codex-rs
-        env:
-          # Cargo's built-in git client kept dropping the big V8/Chromium submodules over macOS
-          # SecureTransport ("connection closed via error"); the system git fetches them fine.
-          CARGO_NET_GIT_FETCH_WITH_CLI: "true"
-          CARGO_NET_RETRY: "10"
         run: |
           export STABLE_GIT_COMMIT="$(git rev-parse HEAD)"
-          export CARGO_PROFILE_RELEASE_DEBUG=false
-          export CARGO_PROFILE_RELEASE_STRIP=symbols
-          cargo build --target "${{ matrix.target }}" --release --bin codex
+          cargo build --target aarch64-apple-darwin --release --bin codex
 
-      - name: Package
+      - name: rusty_v8 for Intel
+        uses: ./.github/actions/setup-rusty-v8
+        with:
+          target: x86_64-apple-darwin
+
+      - name: Build Intel
+        shell: bash
+        working-directory: codex-rs
+        run: |
+          export STABLE_GIT_COMMIT="$(git rev-parse HEAD)"
+          cargo build --target x86_64-apple-darwin --release --bin codex
+
+      - name: Package and self-test
         shell: bash
         run: |
-          mkdir -p dist
-          cp "codex-rs/target/${{ matrix.target }}/release/codex" dist/saycode
-          chmod +x dist/saycode
-          tar -C dist -czf "${{ matrix.artifact }}.tar.gz" saycode
-          shasum -a 256 "${{ matrix.artifact }}.tar.gz" | tee "${{ matrix.artifact }}.tar.gz.sha256"
-          ls -la "${{ matrix.artifact }}.tar.gz"
+          set -euo pipefail
+          for pair in "aarch64-apple-darwin:saycode-macos-arm64" "x86_64-apple-darwin:saycode-macos-x64"; do
+            target="${pair%%:*}"; artifact="${pair##*:}"
+            mkdir -p "dist/$artifact"
+            cp "codex-rs/target/$target/release/codex" "dist/$artifact/saycode"
+            chmod +x "dist/$artifact/saycode"
+            # The binary must start before it can ship (Intel runs through Rosetta here).
+            "dist/$artifact/saycode" --version
+            tar -C "dist/$artifact" -czf "$artifact.tar.gz" saycode
+            shasum -a 256 "$artifact.tar.gz" | tee "$artifact.tar.gz.sha256"
+          done
+          ls -la *.tar.gz
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.artifact }}
+          name: saycode-macos
           path: |
-            ${{ matrix.artifact }}.tar.gz
-            ${{ matrix.artifact }}.tar.gz.sha256
+            saycode-macos-*.tar.gz
+            saycode-macos-*.tar.gz.sha256
           retention-days: 14
+
+      - name: Attach to release
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.release != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "SayCode $TAG" --notes "SayCode $TAG. Install: https://download.getsaywork.com/saycode/install.sh" --prerelease --target "$GITHUB_SHA"
+          gh release upload "$TAG" saycode-macos-*.tar.gz saycode-macos-*.tar.gz.sha256 --clobber
