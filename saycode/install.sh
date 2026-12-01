@@ -17,9 +17,21 @@ SAYHOME="${SAYCODE_AGENT_HOME:-${HOME}/.saycode}"
 say() { printf '  %s\n' "$1"; }
 fail() { printf '  %s\n' "$1" >&2; exit 1; }
 
-command -v node >/dev/null 2>&1 || fail "SayCode needs Node.js 22 or newer. Install it from https://nodejs.org and run this again."
-major=$(node -p 'process.versions.node.split(".")[0]')
-[ "$major" -ge 22 ] || fail "SayCode needs Node.js 22 or newer; this computer has $major."
+node_major() { command -v node >/dev/null 2>&1 && node -p 'process.versions.node.split(".")[0]' || echo 0; }
+if [ "$(node_major)" -lt 22 ]; then
+  # Installed for this user only (no sudo), from nodejs.org, into ~/.local/share/SayCode/node.
+  say "Installing Node.js (SayCode needs it)..."
+  case "$(uname -s)-$(uname -m)" in
+    Darwin-arm64) NODE_PKG=darwin-arm64 ;; Darwin-x86_64) NODE_PKG=darwin-x64 ;; Linux-x86_64) NODE_PKG=linux-x64 ;; Linux-aarch64) NODE_PKG=linux-arm64 ;;
+    *) fail "Install Node.js 22 or newer from https://nodejs.org and run this again." ;;
+  esac
+  NODE_VERSION=$(curl -fsSL https://nodejs.org/dist/index.json | grep -o '"version":"v22[^"]*"' | head -1 | cut -d'"' -f4)
+  [ -n "$NODE_VERSION" ] || fail "Could not find Node.js 22 on nodejs.org. Install it yourself and run this again."
+  mkdir -p "${ROOT}/node"
+  curl -fsSL "https://nodejs.org/dist/${NODE_VERSION}/node-${NODE_VERSION}-${NODE_PKG}.tar.gz" | tar -xz -C "${ROOT}/node" --strip-components=1
+  PATH="${ROOT}/node/bin:${PATH}"; export PATH
+  [ "$(node_major)" -ge 22 ] || fail "Node.js could not be installed automatically. Install it from https://nodejs.org and run this again."
+fi
 NODE=$(command -v node)
 
 case "$(uname -s)-$(uname -m)" in

@@ -20,12 +20,18 @@ $SayHome = if ($env:SAYCODE_AGENT_HOME) { $env:SAYCODE_AGENT_HOME } else { Join-
 
 function Say($text) { Write-Host "  $text" }
 
-# 1. Node.js 22+ (the companion runs on it).
-$node = Get-Command node -ErrorAction SilentlyContinue
-if (-not $node) { throw 'SayCode needs Node.js 22 or newer. Install it from https://nodejs.org and run this again.' }
-$major = [int](((& node -p 'process.versions.node') -split '\.')[0])
-if ($major -lt 22) { throw "SayCode needs Node.js 22 or newer; this computer has $major. Update it from https://nodejs.org and run this again." }
-$NodeExe = $node.Source
+# 1. Node.js 22+ (the companion runs on it). Installed with winget when it is missing or too old.
+function Get-NodeMajor { $n = Get-Command node -ErrorAction SilentlyContinue; if (-not $n) { return 0 }; return [int](((& node -p 'process.versions.node') -split '\.')[0]) }
+if ((Get-NodeMajor) -lt 22) {
+  $winget = Get-Command winget -ErrorAction SilentlyContinue
+  if (-not $winget) { throw 'SayCode needs Node.js 22 or newer. Install it from https://nodejs.org and run this again.' }
+  Say 'Installing Node.js (SayCode needs it)...'
+  & winget install --id OpenJS.NodeJS.LTS -e --silent --accept-package-agreements --accept-source-agreements | Out-Null
+  # This window does not see the new PATH yet: read it again from the registry.
+  $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
+  if ((Get-NodeMajor) -lt 22) { throw 'Node.js could not be installed automatically. Install it from https://nodejs.org and run this again.' }
+}
+$NodeExe = (Get-Command node).Source
 
 # 2. The release manifest: version, file addresses and checksums.
 Say 'Checking the latest SayCode...'
