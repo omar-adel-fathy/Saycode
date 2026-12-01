@@ -59,7 +59,7 @@ Before you open a pull request:
 
 ## Sign-off
 
-Every commit must carry a Developer Certificate of Origin sign-off (`git commit -s`), which certifies that you wrote the change or have the right to submit it under the licence of the files it touches: Apache-2.0 for upstream files, FSL-1.1-ALv2 for SayCode's own files (see [LICENSING.md](LICENSING.md)). The full text is at [developercertificate.org](https://developercertificate.org).
+Every commit must carry a Developer Certificate of Origin sign-off (`git commit -s`), which certifies that you wrote the change or have the right to submit it under the licence of the files it touches: Apache-2.0 for upstream files, PolyForm Noncommercial 1.0.0 for SayCode's own files (see [LICENSING.md](LICENSING.md)). The full text is at [developercertificate.org](https://developercertificate.org).
 
 ## Conduct
 

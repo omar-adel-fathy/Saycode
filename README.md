@@ -98,8 +98,9 @@ Security issues: please do not open a public issue. See [SECURITY.md](SECURITY.m
 
 ## Licensing
 
-- Code that comes from the Codex CLI, including our small patches to it, stays under the **Apache License 2.0** ([LICENSE](LICENSE), [NOTICE](NOTICE)).
-- SayCode's own additions are under the **Functional Source License, Version 1.1, ALv2 Future License** ([LICENSE-FSL.md](LICENSE-FSL.md)): read it, use it, change it and contribute to it freely, but do not ship it as a competing commercial product. Each version becomes Apache-2.0 two years after its release.
+- Code that comes from the Codex CLI, including our small patches to it, stays under the **Apache License 2.0** ([LICENSE](LICENSE), [NOTICE](NOTICE)), as upstream.
+- SayCode's own code is under the **PolyForm Noncommercial License 1.0.0** ([LICENSE-POLYFORM-NC.md](LICENSE-POLYFORM-NC.md)): free for individual developers, students, researchers and non-profits to use, change and contribute to. **No company or startup may use it to build or sell products or services.**
+- Using SayCode for your work through an official Saywork release and a Saywork account is licensed by Saywork's own terms.
 - "SayCode" and "Saywork" are Saywork's trademarks. See [TRADEMARKS.md](TRADEMARKS.md).
 
 [LICENSING.md](LICENSING.md) says exactly which files are under which licence.
