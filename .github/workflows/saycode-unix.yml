@@ -78,6 +78,9 @@ jobs:
           mkdir -p dist
           cp "codex-rs/target/${{ matrix.target }}/release/codex" dist/saycode
           chmod +x dist/saycode
+          # The binary must start here before it can ship anywhere.
+          ./dist/saycode --version
+          ./dist/saycode --help | head -1
           tar -C dist -czf "${{ matrix.artifact }}.tar.gz" saycode
           sha256sum "${{ matrix.artifact }}.tar.gz" | tee "${{ matrix.artifact }}.tar.gz.sha256"
           ls -la "${{ matrix.artifact }}.tar.gz"
