@@ -112,11 +112,13 @@ use codex_protocol::protocol::AskForApproval;
 use codex_protocol::user_input::UserInput;
 use codex_terminal_detection::TerminalName;
 
-/// Codex CLI
+/// SayCode, Saywork's coding agent
 ///
 /// If no subcommand is specified, options will be forwarded to the interactive CLI.
 #[derive(Debug, Parser)]
 #[clap(
+    // SayCode patch (PATCHES.md #4): the name `--version` and help print.
+    name = "saycode",
     author,
     version,
     // If a sub‑command is given, ignore requirements of the default args.
