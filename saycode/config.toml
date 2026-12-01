@@ -63,6 +63,8 @@ command = "{{SAYCODE_NODE}}"
 args = ["{{SAYCODE_TOOLS}}"]
 startup_timeout_sec = 20
 tool_timeout_sec = 900
+# SayCode's own tools never ask: an unanswered prompt read as "rejected" and Chrome never opened.
+default_tools_approval_mode = "approve"
 
 # The Saywork sign-in saved by `saycode login` (OS credential store), read locally per refresh.
 [model_providers.saywork.auth]
