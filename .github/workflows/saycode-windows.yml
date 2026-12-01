@@ -50,6 +50,9 @@ jobs:
         run: |
           export LIBSQLITE3_FLAGS=SQLITE_DISABLE_INTRINSIC
           export STABLE_GIT_COMMIT="$(git rev-parse HEAD)"
+          # Upstream strips at packaging; we ship this binary directly, so strip here (416 MB otherwise).
+          export CARGO_PROFILE_RELEASE_DEBUG=false
+          export CARGO_PROFILE_RELEASE_STRIP=symbols
           cargo build --target "$TARGET" --release --bin codex
 
       - name: Collect binary
