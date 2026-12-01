@@ -15,11 +15,26 @@ model_reasoning_effort = "none"
 model_context_window = 200000
 model_auto_compact_token_limit = 120000
 
+# Commands run without the person's shell profile: faster, and a profile that cannot load inside the
+# sandbox printed an error into every command's output.
+allow_login_shell = false
+
+# Works in the project: writes inside it without asking, asks before anything outside it.
+# (Without sandbox_mode the agent is read-only and every write is refused.)
+sandbox_mode = "workspace-write"
+approval_policy = "on-request"
+
 # Search runs in the person's own Chrome through the SayCode tools, not a hosted tool.
 web_search = "disabled"
 
 # Updates come from getsaywork.com; nothing is sent to anyone else.
 check_for_update_on_startup = false
+
+# Tables below this line: top-level keys must all stay above it.
+
+# Installs, pushes and API calls need the network from inside the sandbox.
+[sandbox_workspace_write]
+network_access = true
 
 [analytics]
 enabled = false

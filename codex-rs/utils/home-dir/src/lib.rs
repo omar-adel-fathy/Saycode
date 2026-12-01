@@ -4,10 +4,12 @@ use std::path::PathBuf;
 
 /// Returns the path to the SayCode configuration directory.
 ///
-/// SayCode patch (PATCHES.md #3): `SAYCODE_HOME` wins, then `CODEX_HOME`
-/// (the name child processes inherit from their parent), then `~/.saycode`.
-/// SayCode never falls back to `~/.codex`, so it never reads a Codex install's
-/// config, sign-in or history.
+/// SayCode patch (PATCHES.md #3): `SAYCODE_AGENT_HOME` wins, then
+/// `CODEX_HOME` (the name child processes inherit from their parent), then
+/// `~/.saycode`. Not `SAYCODE_HOME`: that one belongs to the Node companion
+/// (and the desktop app's SayCode), and sharing it pointed the companion's
+/// sign-in at this folder. SayCode never falls back to `~/.codex`, so it never
+/// reads a Codex install's config, sign-in or history.
 ///
 /// - If a variable is set, the value must exist and be a directory. The
 ///   value will be canonicalized and this function will Err otherwise.
@@ -15,7 +17,7 @@ use std::path::PathBuf;
 ///   exists.
 pub fn find_codex_home() -> std::io::Result<AbsolutePathBuf> {
     let env = |name: &str| std::env::var(name).ok().filter(|val| !val.is_empty());
-    let codex_home_env = env("SAYCODE_HOME").or_else(|| env("CODEX_HOME"));
+    let codex_home_env = env("SAYCODE_AGENT_HOME").or_else(|| env("CODEX_HOME"));
     find_codex_home_from_env(codex_home_env.as_deref())
 }
 

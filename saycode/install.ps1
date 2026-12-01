@@ -15,7 +15,7 @@ $Site = if ($env:SAYCODE_SITE) { $env:SAYCODE_SITE } else { 'https://getsaywork.
 $Root = Join-Path $env:LOCALAPPDATA 'SayCode'
 $Bin = Join-Path $Root 'bin'
 $Companion = Join-Path $Root 'companion'
-$SayHome = if ($env:SAYCODE_HOME) { $env:SAYCODE_HOME } else { Join-Path $env:USERPROFILE '.saycode' }
+$SayHome = if ($env:SAYCODE_AGENT_HOME) { $env:SAYCODE_AGENT_HOME } else { Join-Path $env:USERPROFILE '.saycode' }
 
 function Say($text) { Write-Host "  $text" }
 
