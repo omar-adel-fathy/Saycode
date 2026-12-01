@@ -1,0 +1,79 @@
+name: SayCode macOS build
+
+# Free on a public repository. Both Macs are built on one Apple-silicon runner
+# (macos-15; macos-14 has been retired): arm64 natively, x86_64 cross-compiled.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "codex-rs/**"
+      - ".github/workflows/saycode-macos.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: saycode-macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: aarch64-apple-darwin, artifact: saycode-macos-arm64 }
+          - { target: x86_64-apple-darwin, artifact: saycode-macos-x64 }
+    runs-on: macos-15
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.99.1"
+          targets: ${{ matrix.target }}
+
+      # Later builds reuse compiled dependencies: the first build is the slow one.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: codex-rs
+          key: ${{ matrix.target }}
+
+      - name: Configure rusty_v8 artifacts
+        uses: ./.github/actions/setup-rusty-v8
+        with:
+          target: ${{ matrix.target }}
+
+      - name: Cargo build
+        shell: bash
+        working-directory: codex-rs
+        run: |
+          export STABLE_GIT_COMMIT="$(git rev-parse HEAD)"
+          export CARGO_PROFILE_RELEASE_DEBUG=false
+          export CARGO_PROFILE_RELEASE_STRIP=symbols
+          cargo build --target "${{ matrix.target }}" --release --bin codex
+
+      - name: Package
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp "codex-rs/target/${{ matrix.target }}/release/codex" dist/saycode
+          chmod +x dist/saycode
+          tar -C dist -czf "${{ matrix.artifact }}.tar.gz" saycode
+          shasum -a 256 "${{ matrix.artifact }}.tar.gz" | tee "${{ matrix.artifact }}.tar.gz.sha256"
+          ls -la "${{ matrix.artifact }}.tar.gz"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: |
+            ${{ matrix.artifact }}.tar.gz
+            ${{ matrix.artifact }}.tar.gz.sha256
+          retention-days: 14
