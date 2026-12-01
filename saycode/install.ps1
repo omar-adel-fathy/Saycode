@@ -44,7 +44,13 @@ function Get-Verified($file, $target) {
 Say "Installing SayCode $($manifest.version)..."
 $exe = Join-Path $Bin 'saycode.exe'
 if (Get-Process saycode -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe }) { throw 'SayCode is running. Close it (and VS Code chats using it), then run this again.' }
-Get-Verified $manifest.files.windows $exe
+$zip = Join-Path $Root 'saycode.zip'
+Get-Verified $manifest.files.windows $zip
+$unpacked = Join-Path $Root 'unpacked'
+if (Test-Path $unpacked) { Remove-Item -Recurse -Force $unpacked }
+Expand-Archive -Path $zip -DestinationPath $unpacked -Force
+Move-Item -Force (Join-Path $unpacked 'saycode.exe') $exe
+Remove-Item -Recurse -Force $unpacked, $zip
 
 # 4. The companion (sign-in + tools).
 $tgz = Join-Path $Root 'companion.tgz'
@@ -80,11 +86,17 @@ if (-not (($userPath -split ';') -contains $Bin)) {
   $env:Path = "$env:Path;$Bin"
 }
 
-# 7. Sign in once (the companion keeps it in Windows Credential Manager).
-& $NodeExe $Cli token *> $null
-if ($LASTEXITCODE -ne 0) {
-  Say 'Sign in to Saywork to finish:'
-  & $NodeExe $Cli login
+# 7. What is installed, for updates (the VS Code extension and a later run of this script read it).
+$installed = [ordered]@{ version = $manifest.version; installed = (Get-Date).ToUniversalTime().ToString('o'); node = $NodeExe; companion = $Cli; tools = $Tools }
+[System.IO.File]::WriteAllText((Join-Path $Root 'version.json'), ($installed | ConvertTo-Json), (New-Object System.Text.UTF8Encoding($false)))
+
+# 8. Sign in once (the companion keeps it in Windows Credential Manager). Editors sign in their own way.
+if (-not $env:SAYCODE_NO_LOGIN) {
+  & $NodeExe $Cli token *> $null
+  if ($LASTEXITCODE -ne 0) {
+    Say 'Sign in to Saywork to finish:'
+    & $NodeExe $Cli login
+  }
 }
 
 Say ''
