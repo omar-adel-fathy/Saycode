@@ -3,6 +3,11 @@ name: SayCode Linux build
 # macOS builds live in saycode-macos.yml.
 on:
   workflow_dispatch:
+    inputs:
+      release:
+        description: "Attach the build to this GitHub release tag (for example v3.0.0-beta.2); empty = artifact only"
+        type: string
+        default: ""
   push:
     branches: [main]
     paths:
@@ -10,7 +15,7 @@ on:
       - ".github/workflows/saycode-unix.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: saycode-linux-${{ github.ref }}
@@ -92,3 +97,13 @@ jobs:
             ${{ matrix.artifact }}.tar.gz
             ${{ matrix.artifact }}.tar.gz.sha256
           retention-days: 14
+
+      # Released from here: this build machine uploads in seconds what a slow connection drops halfway.
+      - name: Attach to release
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.release != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "SayCode $TAG" --notes "SayCode $TAG. Install: https://download.getsaywork.com/saycode/install.sh" --prerelease --target "$GITHUB_SHA"
+          gh release upload "$TAG" "${{ matrix.artifact }}.tar.gz" "${{ matrix.artifact }}.tar.gz.sha256" --clobber
