@@ -60,11 +60,13 @@ function Write-Config($name) {
   if (Test-Path $target) { Say "Kept your $name."; return }
   $text = (Invoke-WebRequest -Uri "$Site/saycode/$name" -UseBasicParsing).Content
   $esc = { param($p) $p.Replace('\', '\\') }
-  $text = $text.Replace('{{SAYCODE_NODE}}', (& $esc $NodeExe)).Replace('{{SAYCODE_CLI}}', (& $esc $Cli)).Replace('{{SAYCODE_TOOLS}}', (& $esc $Tools))
+  $text = $text.Replace('{{SAYCODE_NODE}}', (& $esc $NodeExe)).Replace('{{SAYCODE_CLI}}', (& $esc $Cli)).Replace('{{SAYCODE_TOOLS}}', (& $esc $Tools)).Replace('{{SAYCODE_HOME}}', $SayHome.Replace('\', '/'))
   [System.IO.File]::WriteAllText($target, $text, (New-Object System.Text.UTF8Encoding($false)))
 }
 Write-Config 'config.toml'
 Write-Config 'pro.config.toml'
+# The model catalog is SayCode's own, not the person's: always the release's copy.
+Invoke-WebRequest -Uri "$Site/saycode/models.json" -OutFile (Join-Path $SayHome 'models.json') -UseBasicParsing
 
 # 6. PATH (current user only).
 $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')

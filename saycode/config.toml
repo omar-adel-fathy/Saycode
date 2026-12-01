@@ -5,6 +5,8 @@
 
 model = "saycode"
 model_provider = "saywork"
+# SayCode's model entry (tools, context window, modes): saycode/models.json, made by make-catalog.mjs.
+model_catalog_json = "{{SAYCODE_HOME}}/models.json"
 
 # Normal mode: no thinking. `saycode --profile pro` switches it on (pro.config.toml).
 model_reasoning_effort = "none"
@@ -21,6 +23,11 @@ check_for_update_on_startup = false
 
 [analytics]
 enabled = false
+
+# Commands run in Windows' restricted-token sandbox: no admin setup, writes limited to the project.
+# Without a sandbox, Windows falls back to read-only and every write is refused.
+[windows]
+sandbox = "unelevated"
 
 [feedback]
 enabled = false
