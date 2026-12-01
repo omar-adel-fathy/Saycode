@@ -1,17 +1,18 @@
 # SayCode installer for Windows.
 #
-#   irm https://getsaywork.com/saycode/install.ps1 | iex
+#   irm https://download.getsaywork.com/saycode/install.ps1 | iex
 #
 # Installs into %LOCALAPPDATA%\SayCode:
 #   bin\saycode.exe          the SayCode agent (built from this repository)
 #   companion\               @saywork/saycode: Saywork sign-in and SayCode's own tools
 # and writes %USERPROFILE%\.saycode\config.toml (kept if it already exists).
+# Every file comes from the release manifest and is checked against its SHA-256.
 # Needs Node.js 22 or newer for the companion.
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
-$Site = if ($env:SAYCODE_SITE) { $env:SAYCODE_SITE } else { 'https://getsaywork.com' }
+$Feed = if ($env:SAYCODE_FEED) { $env:SAYCODE_FEED } else { 'https://download.getsaywork.com/saycode/latest.json' }
 $Root = Join-Path $env:LOCALAPPDATA 'SayCode'
 $Bin = Join-Path $Root 'bin'
 $Companion = Join-Path $Root 'companion'
@@ -26,26 +27,28 @@ $major = [int](((& node -p 'process.versions.node') -split '\.')[0])
 if ($major -lt 22) { throw "SayCode needs Node.js 22 or newer; this computer has $major. Update it from https://nodejs.org and run this again." }
 $NodeExe = $node.Source
 
-# 2. The release manifest: version, file names and checksums.
+# 2. The release manifest: version, file addresses and checksums.
 Say 'Checking the latest SayCode...'
-$manifest = Invoke-RestMethod "$Site/saycode/latest.json"
+$manifest = Invoke-RestMethod $Feed
 New-Item -ItemType Directory -Force -Path $Bin, $Companion, $SayHome | Out-Null
 
-function Get-Verified($url, $sha256, $target) {
+function Get-Verified($file, $target) {
   $temp = "$target.download"
-  Invoke-WebRequest -Uri $url -OutFile $temp -UseBasicParsing
+  Invoke-WebRequest -Uri $file.url -OutFile $temp -UseBasicParsing
   $actual = (Get-FileHash -Algorithm SHA256 $temp).Hash.ToLowerInvariant()
-  if ($actual -ne $sha256.ToLowerInvariant()) { Remove-Item $temp -Force; throw "The download of $url did not match its checksum. Nothing was installed." }
+  if ($actual -ne ([string]$file.sha256).ToLowerInvariant()) { Remove-Item $temp -Force; throw "The download of $($file.url) did not match its checksum. Nothing was changed." }
   Move-Item -Force $temp $target
 }
 
-# 3. The agent.
+# 3. The agent. A running copy cannot be replaced, so say so instead of failing halfway.
 Say "Installing SayCode $($manifest.version)..."
-Get-Verified $manifest.windows.url $manifest.windows.sha256 (Join-Path $Bin 'saycode.exe')
+$exe = Join-Path $Bin 'saycode.exe'
+if (Get-Process saycode -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe }) { throw 'SayCode is running. Close it (and VS Code chats using it), then run this again.' }
+Get-Verified $manifest.files.windows $exe
 
-# 4. The companion (sign-in + tools), from the same site.
+# 4. The companion (sign-in + tools).
 $tgz = Join-Path $Root 'companion.tgz'
-Get-Verified $manifest.companion.url $manifest.companion.sha256 $tgz
+Get-Verified $manifest.files.companion $tgz
 & npm install --prefix $Companion --omit=dev --no-audit --no-fund $tgz | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'Installing the SayCode companion with npm failed.' }
 Remove-Item $tgz -Force
@@ -54,19 +57,21 @@ $Cli = Join-Path $CompanionRoot 'bin\saycode.mjs'
 $Tools = Join-Path $CompanionRoot 'mcp\saycode-tools.mjs'
 if (-not (Test-Path $Cli) -or -not (Test-Path $Tools)) { throw 'The SayCode companion is missing files. Nothing was configured.' }
 
-# 5. Configuration (a person's own edits are never overwritten).
-function Write-Config($name) {
+# 5. Configuration. A person's own config is never overwritten; the model catalog is SayCode's and always the release's.
+function Write-Config($file, $name) {
   $target = Join-Path $SayHome $name
   if (Test-Path $target) { Say "Kept your $name."; return }
-  $text = (Invoke-WebRequest -Uri "$Site/saycode/$name" -UseBasicParsing).Content
+  $temp = Join-Path $Root "$name.template"
+  Get-Verified $file $temp
+  $text = [System.IO.File]::ReadAllText($temp)
+  Remove-Item $temp -Force
   $esc = { param($p) $p.Replace('\', '\\') }
   $text = $text.Replace('{{SAYCODE_NODE}}', (& $esc $NodeExe)).Replace('{{SAYCODE_CLI}}', (& $esc $Cli)).Replace('{{SAYCODE_TOOLS}}', (& $esc $Tools)).Replace('{{SAYCODE_HOME}}', $SayHome.Replace('\', '/'))
   [System.IO.File]::WriteAllText($target, $text, (New-Object System.Text.UTF8Encoding($false)))
 }
-Write-Config 'config.toml'
-Write-Config 'pro.config.toml'
-# The model catalog is SayCode's own, not the person's: always the release's copy.
-Invoke-WebRequest -Uri "$Site/saycode/models.json" -OutFile (Join-Path $SayHome 'models.json') -UseBasicParsing
+Write-Config $manifest.files.config 'config.toml'
+Write-Config $manifest.files.pro 'pro.config.toml'
+Get-Verified $manifest.files.models (Join-Path $SayHome 'models.json')
 
 # 6. PATH (current user only).
 $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
