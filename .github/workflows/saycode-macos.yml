@@ -54,6 +54,11 @@ jobs:
       - name: Cargo build
         shell: bash
         working-directory: codex-rs
+        env:
+          # Cargo's built-in git client kept dropping the big V8/Chromium submodules over macOS
+          # SecureTransport ("connection closed via error"); the system git fetches them fine.
+          CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+          CARGO_NET_RETRY: "10"
         run: |
           export STABLE_GIT_COMMIT="$(git rev-parse HEAD)"
           export CARGO_PROFILE_RELEASE_DEBUG=false
