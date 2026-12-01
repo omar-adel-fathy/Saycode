@@ -70,3 +70,8 @@ command = "{{SAYCODE_NODE}}"
 args = ["{{SAYCODE_CLI}}", "token"]
 timeout_ms = 10000
 refresh_interval_ms = 600000
+
+# Memory: SayCode remembers what it learns about you and your projects across conversations and
+# brings back what is relevant (summarised in the background after a conversation, a small model cost).
+[features]
+memories = true
