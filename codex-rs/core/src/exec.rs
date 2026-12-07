@@ -64,7 +64,9 @@ use codex_utils_pty::process_group::kill_child_process_group;
 use codex_utils_pty::process_group::kill_process_group;
 use codex_utils_pty::process_group::terminate_process_group;
 
-pub const DEFAULT_EXEC_COMMAND_TIMEOUT_MS: u64 = 10_000;
+// SayCode: 120 s, not 10 s. Type checks, test suites and deploys were killed at 10 s and the model
+// spent turns diagnosing timeouts (PATCHES.md #8). The model can still pass a shorter timeout_ms.
+pub const DEFAULT_EXEC_COMMAND_TIMEOUT_MS: u64 = 120_000;
 
 // Hardcode these since it does not seem worth including the libc crate just
 // for these.

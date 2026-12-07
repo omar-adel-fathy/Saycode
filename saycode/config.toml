@@ -11,9 +11,13 @@ model_catalog_json = "{{SAYCODE_HOME}}/models.json"
 # Normal mode: no thinking. `saycode --profile pro` switches it on (pro.config.toml).
 model_reasoning_effort = "none"
 
-# The provider's window is far larger; compacting earlier keeps every step small and cheap.
-model_context_window = 200000
-model_auto_compact_token_limit = 120000
+# The route's real window is far larger than 200k. Compacting at 120k summarised one long task six
+# times and lost detail each time; now it compacts late, and the task ledger (.saycode/sessions)
+# carries the goal across it.
+model_context_window = 400000
+model_auto_compact_token_limit = 300000
+# A tool result is cut to about 6k tokens in the history (a build log, a big file listing).
+tool_output_token_limit = 6000
 
 # Commands run without the person's shell profile: faster, and a profile that cannot load inside the
 # sandbox printed an error into every command's output.
@@ -30,7 +34,16 @@ web_search = "disabled"
 # Updates come from getsaywork.com; nothing is sent to anyone else.
 check_for_update_on_startup = false
 
+# Project instructions: AGENTS.md first; where a folder has none, CLAUDE.md or SAYCODE.md.
+project_doc_fallback_filenames = ["CLAUDE.md", "SAYCODE.md"]
+project_doc_max_bytes = 65536
+
 # Tables below this line: top-level keys must all stay above it.
+
+# Helpers: up to six at once, one level deep below the lead plus one (a helper may hand off once).
+[agents]
+max_threads = 6
+max_depth = 2
 
 # Installs, pushes and API calls need the network from inside the sandbox.
 [sandbox_workspace_write]
@@ -52,8 +65,8 @@ name = "Saywork"
 base_url = "https://api.getsaywork.com/api/saycode/v1"
 wire_api = "responses"
 http_headers = { "x-saycode-mode" = "normal", "x-saycode-version" = "3.0.0" }
-request_max_retries = 4
-stream_max_retries = 5
+request_max_retries = 10
+stream_max_retries = 10
 stream_idle_timeout_ms = 300000
 
 # Saywork's own tools (video and images with code, sound, voice-over, transcription,

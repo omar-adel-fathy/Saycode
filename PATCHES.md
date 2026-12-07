@@ -14,6 +14,9 @@ Upstream base: `rust-v0.172.0` (imported on branch `upstream`, commit `d7618b3`)
 | 5 | Sign-in | `codex-rs/cli/src/main.rs` | `saycode login` (and `login status`) run the Saywork sign-in in the Node companion; `saycode logout` says the account stays linked (owner rule: no logout). Guard arms in front of the upstream arms, which stay untouched and still run when no companion is installed. |
 | 6 | Distribution | `saycode/` (new folder) | Installers (`install.ps1` Windows, `install.sh` macOS/Linux), default `config.toml`/`pro.config.toml`, `models.json` from `make-catalog.mjs`. New files only. |
 | 7 | CI | `.github/workflows/saycode-unix.yml` | Linux x64 on every change; macOS arm64 + x64 only when started by hand (10x billed minutes on a private repo). |
+| 8 | Shell timeout | `codex-rs/core/src/exec.rs` | `DEFAULT_EXEC_COMMAND_TIMEOUT_MS` 10 s -> 120 s. One-shot commands without a timeout_ms (tsc, tests, deploys) were killed at 10 s. One constant; re-apply on every upstream merge. |
+
+Configuration, not patches (1.4.3, 09 items 4 and 5): `saycode/config.toml` sets `[agents] max_threads = 6, max_depth = 2`, `tool_output_token_limit = 6000`, a 400k window compacting at 300k; `saycode/make-catalog.mjs` replaces upstream's 21k-character `instructions_template` with SayCode's own short one and cuts `truncation_policy` to 6k tokens. The VS Code extension passes the same keys as `-c` overrides, because the installer keeps an existing config.toml. Run `node saycode/make-catalog.mjs` after each upstream merge.
 
 ## Planned (not done yet)
 
