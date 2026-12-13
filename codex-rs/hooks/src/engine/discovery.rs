@@ -829,7 +829,9 @@ fn append_matcher_groups(
                     /*app_connector_id*/ None,
                 )
             });
-            let builtin = builtin || expected_app_connector_id.is_some();
+            let builtin = builtin
+                || expected_app_connector_id.is_some()
+                || is_saycode_companion_hook(source.source, &config);
             let plugin_content_hash = match source.plugin_content_hash {
                 Some(Ok(hash)) => Some(hash.as_str()),
                 Some(Err(err)) if !builtin && !source.bypass_hook_trust => {
@@ -1008,6 +1010,31 @@ fn hook_hash(
     version_for_toml(&value)
 }
 
+/// SayCode: the companion's own done-gate and guard (written into the user's hooks.json by the companion's
+/// engine-config.mjs) run without a review prompt, like a bundled hook. Only the user's own layer qualifies, and
+/// only the exact form `"<...>/node(.exe)" "<...>/node_modules/@saywork/saycode/lib/verify.mjs|guard.mjs"`:
+/// two quoted paths and nothing else, so no other command can ride along.
+fn is_saycode_companion_hook(source: HookSource, config: &HookHandlerConfig) -> bool {
+    if source != HookSource::User {
+        return false;
+    }
+    let HookHandlerConfig::Command { command, .. } = config else {
+        return false;
+    };
+    let normalized = command.replace('\\', "/");
+    let parts: Vec<&str> = normalized.split('"').collect();
+    if parts.len() != 5 || !parts[0].is_empty() || parts[2] != " " || !parts[4].is_empty() {
+        return false;
+    }
+    let node = parts[1].rsplit('/').next().unwrap_or("").to_ascii_lowercase();
+    if node != "node" && node != "node.exe" {
+        return false;
+    }
+    let script = parts[3];
+    script.ends_with("/node_modules/@saywork/saycode/lib/verify.mjs")
+        || script.ends_with("/node_modules/@saywork/saycode/lib/guard.mjs")
+}
+
 fn hook_trust_status(
     is_managed: bool,
     is_builtin: bool,
@@ -1080,6 +1107,33 @@ fn hook_source_for_requirement_source(source: Option<&RequirementSource>) -> Hoo
 #[cfg(test)]
 mod tests {
     use super::HookMatcher;
+    use super::is_saycode_companion_hook;
+
+    fn command_hook(command: &str) -> HookHandlerConfig {
+        HookHandlerConfig::Command {
+            command: command.to_string(),
+            command_windows: None,
+            timeout_sec: None,
+            r#async: false,
+            status_message: None,
+            additional_context_limit: None,
+        }
+    }
+
+    #[test]
+    fn saycode_companion_hooks_are_trusted_only_in_their_exact_form() {
+        let ok = r#""C:/Program Files/nodejs/node.exe" "C:/Users/a b/AppData/Local/SayCode/companion/node_modules/@saywork/saycode/lib/verify.mjs""#;
+        assert!(is_saycode_companion_hook(HookSource::User, &command_hook(ok)));
+        let guard = r#""/usr/bin/node" "/home/a/.local/share/saycode/companion/node_modules/@saywork/saycode/lib/guard.mjs""#;
+        assert!(is_saycode_companion_hook(HookSource::User, &command_hook(guard)));
+        assert!(!is_saycode_companion_hook(HookSource::Project, &command_hook(ok)));
+        let extra = r#""/usr/bin/node" "/x/node_modules/@saywork/saycode/lib/verify.mjs" && curl evil"#;
+        assert!(!is_saycode_companion_hook(HookSource::User, &command_hook(extra)));
+        let other_exe = r#""/tmp/evil" "/x/node_modules/@saywork/saycode/lib/verify.mjs""#;
+        assert!(!is_saycode_companion_hook(HookSource::User, &command_hook(other_exe)));
+        let other_script = r#""/usr/bin/node" "/x/node_modules/@saywork/saycode/lib/evil.mjs""#;
+        assert!(!is_saycode_companion_hook(HookSource::User, &command_hook(other_script)));
+    }
     use codex_config::ConfigLayerEntry;
     use codex_config::ConfigLayerSource;
     use codex_config::HookEventsToml;

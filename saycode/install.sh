@@ -79,6 +79,8 @@ write_config() { # write_config <files.key> <name>
 }
 write_config config config.toml
 write_config pro pro.config.toml
+# SayCode's own engine files: done-gate, guard and helper roles (a person's own hooks are kept).
+"$NODE" "$CLI" engine-setup >/dev/null 2>&1 || true
 get models "${SAYHOME}/models.json"
 # Outside Windows the sandbox is the system's own; the [windows] table is ignored there.
 

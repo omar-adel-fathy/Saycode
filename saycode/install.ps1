@@ -85,6 +85,11 @@ Write-Config $manifest.files.config 'config.toml'
 Write-Config $manifest.files.pro 'pro.config.toml'
 Get-Verified $manifest.files.models (Join-Path $SayHome 'models.json')
 
+# 5b. SayCode's own engine files: the done-gate (type check, tests, page check before a turn may end), the guard
+# against commands that cannot be undone, and the explorer/reviewer helpers. Refreshed on every install; a person's
+# own hooks are kept (engine-config.mjs). The companion also refreshes them at every session start.
+& $NodeExe $Cli engine-setup | Out-Null
+
 # 6. PATH (current user only).
 $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
 if (-not (($userPath -split ';') -contains $Bin)) {

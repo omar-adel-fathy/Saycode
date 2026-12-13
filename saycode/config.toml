@@ -40,10 +40,11 @@ project_doc_max_bytes = 65536
 
 # Tables below this line: top-level keys must all stay above it.
 
-# Helpers: up to six at once, one level deep below the lead plus one (a helper may hand off once).
+# Helpers read and review (the explorer and reviewer roles in agents/); only the lead writes code, and a helper
+# does not start helpers of its own.
 [agents]
-max_threads = 6
-max_depth = 2
+max_threads = 4
+max_depth = 1
 
 # Installs, pushes and API calls need the network from inside the sandbox.
 [sandbox_workspace_write]
@@ -90,3 +91,5 @@ refresh_interval_ms = 600000
 # brings back what is relevant (summarised in the background after a conversation, a small model cost).
 [features]
 memories = true
+# SayCode's done-gate and guard run as hooks (hooks.json, written by the companion).
+hooks = true
