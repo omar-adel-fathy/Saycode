@@ -24,6 +24,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # 12-13: the Windows runner image no longer has unzip, and setup-ci's install-action needs it.
+      - name: unzip for the tool installer
+        shell: pwsh
+        run: |
+          if (-not (Get-Command unzip -ErrorAction SilentlyContinue)) { choco install unzip -y --no-progress }
+
       - name: Prepare CI build paths
         id: setup_ci
         uses: ./.github/actions/setup-ci
