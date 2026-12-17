@@ -46,10 +46,11 @@ function Get-Verified($file, $target) {
   Move-Item -Force $temp $target
 }
 
-# 3. The agent. A running copy cannot be replaced, so say so instead of failing halfway.
+# 3. The agent. Windows cannot overwrite a running program but can rename it: a running SayCode (a terminal session, a
+# VS Code chat) keeps going on the renamed copy and every new start opens the new version, so an update never has to
+# wait for everything to close. Copies set aside earlier are deleted once nothing runs them.
 Say "Installing SayCode $($manifest.version)..."
 $exe = Join-Path $Bin 'saycode.exe'
-if (Get-Process saycode -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe }) { throw 'SayCode is running. Close it (and VS Code chats using it), then run this again.' }
 # One install at a time: the VS Code extension and a terminal install's own updater can each start one. A lock left
 # by an install that stopped halfway counts for 15 minutes only.
 $InstallLock = Join-Path $Root 'installing.lock'
@@ -60,6 +61,11 @@ Get-Verified $manifest.files.windows $zip
 $unpacked = Join-Path $Root 'unpacked'
 if (Test-Path $unpacked) { Remove-Item -Recurse -Force $unpacked }
 Expand-Archive -Path $zip -DestinationPath $unpacked -Force
+Get-ChildItem -Path $Bin -Filter 'saycode.exe.old-*' -ErrorAction SilentlyContinue | ForEach-Object { Remove-Item -Force $_.FullName -ErrorAction SilentlyContinue }
+if (Test-Path $exe) {
+  try { Remove-Item -Force $exe -ErrorAction Stop }
+  catch { Move-Item -Force $exe "$exe.old-$((Get-Date).ToUniversalTime().ToString('yyyyMMddHHmmss'))" }
+}
 Move-Item -Force (Join-Path $unpacked 'saycode.exe') $exe
 Remove-Item -Recurse -Force $unpacked, $zip
 
