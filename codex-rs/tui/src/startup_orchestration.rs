@@ -23,6 +23,18 @@ pub(super) async fn run_main_inner(
             "--add-dir is not supported with --remote. Configure additional workspace roots on the server.",
         ));
     }
+    // SayCode ships as one program, not an upstream package (no codex-package.json beside it). The shared
+    // background server can only start from a package, so a plain `saycode` in a terminal failed with "this CLI has
+    // no complete local package" (owner 12-17). Without a package the terminal runs its own server.
+    if explicit_remote_endpoint.is_none()
+        && !cli.no_daemon
+        && !std::env::current_exe()
+            .ok()
+            .and_then(|exe| exe.parent().map(|dir| dir.join("codex-package.json").is_file()))
+            .unwrap_or(false)
+    {
+        cli.no_daemon = true;
+    }
     #[cfg(windows)]
     let elevated_warning = if explicit_remote_endpoint.is_none()
         && !cli.no_daemon
