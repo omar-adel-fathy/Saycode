@@ -29,6 +29,8 @@ use renderer::MAX_COLUMNS;
 use renderer::MAX_ROWS;
 use renderer::Renderer;
 
+/// SayCode: the upstream blossom mark is never shown (welcome, fresh conversations, replays).
+const SAYCODE_NO_MARK: bool = true;
 pub(crate) const FRAME_INTERVAL: Duration = Duration::from_millis(/*millis*/ 50);
 // The preview's first visible pose (10.8s / 7.2s), also the start of an idle-screen replay.
 const SETTLED_BLOSSOM: f64 = 0.5;
@@ -60,7 +62,8 @@ impl EmptyStateAnimation {
 
     pub(crate) fn start_fresh(&mut self) {
         self.cancel_replay();
-        self.eligible = true;
+        // SayCode: the blossom is the upstream company's mark (TRADEMARKS.md); it is never drawn.
+        self.eligible = !SAYCODE_NO_MARK;
         self.spin_elapsed = Duration::ZERO;
         self.last_frame = None;
         self.fade_elapsed = Duration::ZERO;
@@ -200,6 +203,10 @@ impl EmptyStateAnimation {
     ) -> Option<Duration> {
         const STAGE_ROWS: u16 = 21;
         const MIN_STAGE_ROWS: u16 = 14;
+        if SAYCODE_NO_MARK {
+            self.cancel_replay();
+            return None;
+        }
         let width = screen.width.saturating_sub(/*rhs*/ 4).min(MAX_COLUMNS);
         let height = width * STAGE_ROWS / MAX_COLUMNS;
         if motion == MotionMode::Reduced

@@ -21,7 +21,7 @@ Configuration, not patches (1.4.3, 09 items 4 and 5): `saycode/config.toml` sets
 
 ## Planned (not done yet)
 
-- Branding still to do: remaining user-visible "Codex" strings (onboarding, update and error text), TUI colours. Crate names stay `codex-*`.
+- Branding: 12-17 every user-visible "Codex" in TUI string literals reads "SayCode" (tests not updated), the composer reads "Ask SayCode to build, fix or explain anything", and the upstream blossom mark is never drawn (empty_state_animation.rs SAYCODE_NO_MARK). Still to do: ChatGPT/OpenAI wording on plugin, remote-control and login paths SayCode does not use; TUI colours. Crate names stay `codex-*`.
 - Defaults are NOT patched: the installer writes `~/.saycode/config.toml` (provider `saywork` at `https://api.getsaywork.com/api/saycode/v1`, model `saycode`, modes as profiles). Config, not code, so no merge cost.
 - Removed or disabled: OpenAI / ChatGPT sign-in, telemetry, OpenAI update checks and hosts.
 
