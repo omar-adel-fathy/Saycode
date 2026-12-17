@@ -374,19 +374,33 @@ pub(crate) fn load_import_ledger(
     codex_home: &Path,
 ) -> io::Result<ImportedExternalAgentSessionLedger> {
     let path = import_ledger_path(codex_home);
-    let raw = match fs::read_to_string(path) {
+    let raw = match fs::read_to_string(&path) {
         Ok(raw) => raw,
         Err(err) if err.kind() == io::ErrorKind::NotFound => {
             return Ok(ImportedExternalAgentSessionLedger::default());
         }
         Err(err) => return Err(err),
     };
-    serde_json::from_str(&raw).map_err(|err| {
-        io::Error::new(
-            io::ErrorKind::InvalidData,
-            format!("invalid external agent session import ledger: {err}"),
-        )
-    })
+    // SayCode: an empty or cut-short ledger (a write interrupted by a closed laptop or a second window) failed every
+    // import with "EOF while parsing". Start a fresh one instead: at worst a conversation is offered again.
+    if raw.trim().is_empty() {
+        return Ok(ImportedExternalAgentSessionLedger::default());
+    }
+    match serde_json::from_str(&raw) {
+        Ok(ledger) => Ok(ledger),
+        Err(err) => {
+            let aside = path.with_extension(format!("json.broken-{}", now_unix_seconds()));
+            if fs::rename(&path, &aside).is_ok() {
+                tracing::warn!("set aside unreadable session import ledger: {err}");
+                Ok(ImportedExternalAgentSessionLedger::default())
+            } else {
+                Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    format!("invalid external agent session import ledger: {err}"),
+                ))
+            }
+        }
+    }
 }
 
 pub(crate) fn save_import_ledger(
@@ -396,7 +410,10 @@ pub(crate) fn save_import_ledger(
     fs::create_dir_all(codex_home)?;
     let path = import_ledger_path(codex_home);
     let raw = serde_json::to_vec_pretty(ledger).map_err(io::Error::other)?;
-    fs::write(path, raw)
+    // SayCode: write beside it and swap in, so an interrupted write never leaves an empty ledger.
+    let partial = path.with_extension("json.partial");
+    fs::write(&partial, raw)?;
+    fs::rename(&partial, &path)
 }
 
 fn import_ledger_path(codex_home: &Path) -> PathBuf {
