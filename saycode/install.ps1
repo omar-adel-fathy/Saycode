@@ -50,6 +50,11 @@ function Get-Verified($file, $target) {
 Say "Installing SayCode $($manifest.version)..."
 $exe = Join-Path $Bin 'saycode.exe'
 if (Get-Process saycode -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe }) { throw 'SayCode is running. Close it (and VS Code chats using it), then run this again.' }
+# One install at a time: the VS Code extension and a terminal install's own updater can each start one. A lock left
+# by an install that stopped halfway counts for 15 minutes only.
+$InstallLock = Join-Path $Root 'installing.lock'
+if ((Test-Path $InstallLock) -and ((Get-Item $InstallLock).LastWriteTimeUtc -gt (Get-Date).ToUniversalTime().AddMinutes(-15))) { throw 'SayCode is already being updated. It will be ready in a few minutes.' }
+Set-Content -Path $InstallLock -Value $PID
 $zip = Join-Path $Root 'saycode.zip'
 Get-Verified $manifest.files.windows $zip
 $unpacked = Join-Path $Root 'unpacked'
@@ -100,6 +105,7 @@ if (-not (($userPath -split ';') -contains $Bin)) {
 # 7. What is installed, for updates (the VS Code extension and a later run of this script read it).
 $installed = [ordered]@{ version = $manifest.version; installed = (Get-Date).ToUniversalTime().ToString('o'); node = $NodeExe; companion = $Cli; tools = $Tools }
 [System.IO.File]::WriteAllText((Join-Path $Root 'version.json'), ($installed | ConvertTo-Json), (New-Object System.Text.UTF8Encoding($false)))
+Remove-Item -Force $InstallLock -ErrorAction SilentlyContinue
 
 # 8. Sign in once (the companion keeps it in Windows Credential Manager). Editors sign in their own way.
 if (-not $env:SAYCODE_NO_LOGIN) {
