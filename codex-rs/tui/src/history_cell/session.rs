@@ -43,7 +43,7 @@ pub(crate) fn with_border_with_inner_width(
 /// Brand title shared by the session header and the status card; each owns its own indentation.
 pub(crate) fn codex_title(version: &str) -> Vec<Span<'static>> {
     vec![
-        ">_ ".fg(accent_color()),
+        "\u{223f}\u{2713} ".fg(accent_color()),
         "SayCode".bold(),
         format!(" (v{version})").dim(),
     ]

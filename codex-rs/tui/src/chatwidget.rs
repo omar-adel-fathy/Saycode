@@ -2143,7 +2143,7 @@ impl Drop for ChatWidget {
     }
 }
 
-const PLACEHOLDER: &str = "Ask SayCode to build, fix or explain anything";
+const PLACEHOLDER: &str = "Say what to build or fix, like \u{201c}a landing page for my bakery\u{201d}";
 const SIDE_PLACEHOLDER: &str = "Ask a follow-up question";
 
 // Extract the first bold (Markdown) element in the form **...** from `s`.

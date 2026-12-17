@@ -18,13 +18,16 @@ use ratatui::style::Color;
 use ratatui::style::Modifier;
 use ratatui::style::Style;
 
-const LIGHT_BG_ACCENT_RGB: (u8, u8, u8) = (28, 100, 200);
+// SayCode: pink as text on a light surface (the extension's --acc-ink #c41d5c).
+const LIGHT_BG_ACCENT_RGB: (u8, u8, u8) = (196, 29, 92);
 
 /// ChatGPT Blue 100 (#A4CDFB), used for selection fills on light backgrounds.
-pub(crate) const CHATGPT_BLUE_100: (u8, u8, u8) = (164, 205, 251);
+// SayCode: a soft pink for selection fills on light backgrounds (the name stays for upstream merges).
+pub(crate) const CHATGPT_BLUE_100: (u8, u8, u8) = (255, 196, 216);
 
 /// ChatGPT Blue 200 (#63A8F8).
-pub(crate) const CHATGPT_BLUE_200: (u8, u8, u8) = (99, 168, 248);
+// SayCode: brand pink #FF4F8B, the VS Code extension's accent.
+pub(crate) const CHATGPT_BLUE_200: (u8, u8, u8) = (255, 79, 139);
 
 /// Shared accent for picker selection backgrounds and transcript foreground emphasis.
 pub(crate) const UI_ACCENT: (u8, u8, u8) = CHATGPT_BLUE_200;

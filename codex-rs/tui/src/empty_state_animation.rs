@@ -55,6 +55,61 @@ pub(crate) struct EmptyStateAnimation {
     replaying: bool,
 }
 
+/// SayCode's wordmark where the upstream blossom was: "SAY" muted and "CODE" bright (the letters of
+/// SayCode 2 and the site), with the VS Code extension's prompt line under it.
+fn paint_saycode_wordmark(available: Rect, buffer: &mut Buffer) {
+    const SAY: [&str; 5] = [
+        "████ ████ █  █",
+        "█    █  █ █  █",
+        "████ ████ ████",
+        "   █ █  █  █  ",
+        "████ █  █  █  ",
+    ];
+    const CODE: [&str; 5] = [
+        "████ ████ ███  ████",
+        "█    █  █ █  █ █   ",
+        "█    █  █ █  █ ███ ",
+        "█    █  █ █  █ █   ",
+        "████ ████ ███  ████",
+    ];
+    const TAGLINE: &str = "SayCode by Saywork  \u{b7}  type / for commands";
+    let area = available.intersection(buffer.area);
+    let wide = area.width >= 80;
+    let stretch = |text: &str| -> String {
+        if wide {
+            text.chars().flat_map(|c| [c, c]).collect()
+        } else {
+            text.to_string()
+        }
+    };
+    let gap: &str = if wide { "    " } else { "  " };
+    let say_width = stretch(SAY[0]).chars().count() as u16;
+    let code_width = stretch(CODE[0]).chars().count() as u16;
+    let width = say_width + gap.len() as u16 + code_width;
+    let height: u16 = 7;
+    if area.width < width + 2 || area.height < height + 2 {
+        return;
+    }
+    let x = area.x + (area.width - width) / 2;
+    let y = area.y + (area.height - height) / 2;
+    let muted = crate::style::secondary_text_style();
+    let bright = ratatui::style::Style::default().add_modifier(ratatui::style::Modifier::BOLD);
+    for (row, (say, code)) in SAY.into_iter().zip(CODE).enumerate() {
+        let row_y = y + row as u16;
+        buffer.set_string(x, row_y, stretch(say), muted);
+        buffer.set_string(x + say_width + gap.len() as u16, row_y, stretch(code), bright);
+    }
+    let tagline_width = TAGLINE.chars().count() as u16;
+    if area.width >= tagline_width {
+        buffer.set_string(
+            area.x + (area.width - tagline_width) / 2,
+            y + height - 1,
+            TAGLINE,
+            crate::style::accent_style(),
+        );
+    }
+}
+
 impl EmptyStateAnimation {
     pub(crate) fn is_eligible(&self) -> bool {
         self.eligible
@@ -62,8 +117,7 @@ impl EmptyStateAnimation {
 
     pub(crate) fn start_fresh(&mut self) {
         self.cancel_replay();
-        // SayCode: the blossom is the upstream company's mark (TRADEMARKS.md); it is never drawn.
-        self.eligible = !SAYCODE_NO_MARK;
+        self.eligible = true;
         self.spin_elapsed = Duration::ZERO;
         self.last_frame = None;
         self.fade_elapsed = Duration::ZERO;
@@ -136,7 +190,8 @@ impl EmptyStateAnimation {
         presentation: Presentation,
         now: Instant,
     ) -> Option<Duration> {
-        if !self.eligible
+        if SAYCODE_NO_MARK
+            || !self.eligible
             || presentation == Presentation::Hidden
             || area.is_empty()
             || area.width > MAX_COLUMNS
@@ -205,6 +260,9 @@ impl EmptyStateAnimation {
         const MIN_STAGE_ROWS: u16 = 14;
         if SAYCODE_NO_MARK {
             self.cancel_replay();
+            if composer == Some(ComposerState::Empty) {
+                paint_saycode_wordmark(available, buffer);
+            }
             return None;
         }
         let width = screen.width.saturating_sub(/*rhs*/ 4).min(MAX_COLUMNS);
